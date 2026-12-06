@@ -4,6 +4,7 @@ import { showTickets } from './tickets.js';
 import { showOverview } from './plate-review.js';
 import { showFixtures } from './fixtures.js';
 import { showLocationTags } from './location-tags.js';
+import { showBorrows } from './borrows.js';
 
 export function tag(name, content = null, attributes = {}) {
   const item = document.createElement(name);
@@ -27,6 +28,13 @@ export function textInput(value, type = 'text', attributes = {}) {
   const element = tag('input', null, { type, ...attributes });
   element.value = value ?? '';
   return element;
+}
+
+// datetime-local 使用本地墙上时间，格式 YYYY-MM-DDTHH:mm（与服务端 parseMoment 对齐）。
+export function localDateTimeValue(date = new Date()) {
+  const pad = value => String(value).padStart(2, '0');
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+    'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
 }
 
 export function menu(options, picked) {
@@ -133,7 +141,7 @@ export function optionLabel(sign, sites) {
 export function openWorkshop(read) {
   const dialog = document.getElementById('workshop');
   const tools = { patrol: showPatrol, batch: showPrintBatch, tickets: showTickets, 'plate-review': showOverview,
-    fixture: showFixtures, tags: showLocationTags };
+    fixture: showFixtures, tags: showLocationTags, borrows: showBorrows };
   for (const control of document.querySelectorAll('[data-tool]')) {
     control.addEventListener('click', () => {
       const context = read();
@@ -142,4 +150,9 @@ export function openWorkshop(read) {
       dialog.showModal();
     });
   }
+  return {
+    openTool(name) {
+      document.querySelector('[data-tool="' + name + '"]')?.click();
+    }
+  };
 }

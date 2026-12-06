@@ -25,6 +25,12 @@ function pageFit(print, row) {
   return canvas;
 }
 
+function editionLabel(item) {
+  if (item.edition?.kind === 'borrow') return { kind: 'borrow', text: '借用版《' + item.edition.title + '》' };
+  if (item.edition?.kind === 'clash') return { kind: 'clash', text: '两份借用重叠' };
+  return { kind: 'permanent', text: '常设版' };
+}
+
 export function showPrintBatch(dialog, context) {
   const points = new Map(context.project.points.map(point => [point.id, point]));
   const filters = flex();
@@ -37,12 +43,14 @@ export function showPrintBatch(dialog, context) {
   const paper = menu(['a4', 'a3', 'a2', 'a1', 'a0'].map(key => [key, key.toUpperCase()]), 'a2');
   const orientation = menu([['portrait', '竖向'], ['landscape', '横向']], 'landscape');
   const padding = textInput(10, 'number', { min: 4, max: 45, step: '1', required: true });
+  const moment = textInput('', 'datetime-local', { step: '60', 'aria-label': '出片具体时刻' });
   const find = textInput('', 'search', { placeholder: '按牌号或安装点搜索' });
   const run = tag('button', '检查出片', { type: 'submit', class: 'primary' });
   const save = button('下载出片文件', write);
   let model;
   let sequence = 0;
-  filters.append(label('用纸', paper), label('方向', orientation), label('每边留白 mm', padding), run, save);
+  filters.append(label('用纸', paper), label('方向', orientation), label('每边留白 mm', padding),
+    label('出片时刻（留空 = 常设版）', moment), run, save);
   print.append(filters);
   pane(dialog, '车间出片单', '按当前现场版的牌面实际尺寸和原有版面检查准备单面放样。每张纸印一面。');
   dialog.append(status, label('查找标牌', find), pages, print, summary, preview);
@@ -78,16 +86,29 @@ export function showPrintBatch(dialog, context) {
 
   function result(value) {
     summary.replaceChildren(flex(statement('纸张尺寸 mm', value.sheet.width + ' × ' + value.sheet.height),
-      statement('可出的页数', value.pages), statement('待处理的面', value.blocked), statement('有效出片 m²', display(value.area, 3))),
-    table(['牌号', '印数', '纸页', '检查结论'], value.plates.map(item => [
-      button(item.id + '/' + item.side, () => {
-        const base = tag('figure');
-        renderSvg(base, item.svg);
-        base.prepend(tag('figcaption', item.id + ' · ' + item.station + ' · ' + item.width + ' × ' + item.height + ' mm'));
-        preview.replaceChildren(base, pageFit(value, item), tag('p', item.warnings.join('；') || '放样比例 100%。'));
-      }), item.copies, item.firstPage ? item.firstPage + ' – ' + item.lastPage : '—',
-      item.warnings.join('；') || '可以出片',
-    ])));
+      statement('可出的页数', value.pages), statement('待处理的面', value.blocked), statement('有效出片 m²', display(value.area, 3)),
+      statement('出片时刻', value.moment ?? '常设版')),
+    table(['牌号', '版本', '印数', '纸页', '检查结论'], value.plates.map(item => {
+      const edition = editionLabel(item);
+      const editionCell = tag('span', edition.text, { class: 'edition-badge ' + edition.kind });
+      const messages = [...item.warnings, ...(item.notes ?? [])];
+      return [
+        button(item.id + '/' + item.side, () => {
+          const base = tag('figure');
+          const caption = tag('figcaption', item.id + ' · ' + item.station + ' · ' + item.width + ' × ' + item.height + ' mm');
+          caption.append(' ', tag('span', edition.text, { class: 'edition-badge ' + edition.kind }));
+          base.prepend(caption);
+          renderSvg(base, item.svg);
+          base.append(pageFit(value, item));
+          base.append(tag('p', messages.join('；') || '放样比例 100%。'));
+          preview.replaceChildren(base);
+        }),
+        editionCell,
+        item.copies,
+        item.firstPage ? item.firstPage + ' – ' + item.lastPage : '—',
+        messages.join('；') || '可以出片',
+      ];
+    })));
   }
 
   async function write() {
@@ -113,7 +134,7 @@ export function showPrintBatch(dialog, context) {
     run.disabled = true;
     try {
       const payload = { revision: context.revision, batch: { items, format: paper.value, orientation: orientation.value,
-        offset: padding.valueAsNumber } };
+        offset: padding.valueAsNumber, moment: moment.value || null } };
       const report = await api('/api/print-batch', 'POST', payload);
       if (ticket !== sequence || !status.isConnected || !dialog.open) return;
       model = payload;

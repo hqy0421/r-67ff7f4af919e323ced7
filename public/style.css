@@ -69,6 +69,35 @@ input, select { min-width: 0; width: 100%; background: white; padding: 3px 7px; 
 #findings { display: grid; grid-template-columns: 1fr; margin: 10px 0 0; padding: 0; list-style: none; gap: 6px; }
 #findings button { width: 100%; text-align: left; color: #653c21; background: #fcf3e2; border-color: #e6d1aa; font-size: .86rem; }
 .issue { color: #853c24; margin: 4px 0 0; font-size: .84rem; }
+
+/* 借用时段 / 时刻裁决 */
+.moment-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 9px; }
+.moment-field { flex: 1 1 230px; }
+.moment-field input { width: 100%; }
+.moment-row > button { min-height: 36px; }
+#schedule-status { margin: 6px 0 0; font-size: .84rem; }
+#schedule-status p { margin: 4px 0; }
+.schedule-line { color: #35504a; background: #eef3ea; border-radius: 7px; padding: 6px 10px; }
+.schedule-ok { color: #446057; }
+.schedule-overlap { color: #7c2d1d; background: #f8e2da; border: 1px solid #d39a88; border-radius: 7px; padding: 6px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.schedule-overlap button { font-size: .82rem; padding: 3px 10px; min-height: 30px; }
+.edition-badge { display: inline-block; font-size: .74em; font-weight: 650; line-height: 1.5; padding: 1px 8px; border-radius: 999px; vertical-align: middle; white-space: nowrap; }
+.edition-badge.borrow { background: #f6e3c2; color: #7a4a12; border: 1px solid #d9ac62; }
+.edition-badge.clash { background: #f3d2c8; color: #7c2d1d; border: 1px solid #cf8572; }
+.edition-badge.permanent { background: #e7efe8; color: #2c574b; border: 1px solid #b9ccc6; }
+.clash-box { margin: 8px 0; padding: 9px 11px; border: 1px solid #cf8572; border-radius: 9px; background: #fbf0ea; color: #6f2a1c; }
+.clash-box p { margin: 0 0 5px; }
+.clash-arrangements { margin: 4px 0 8px; padding-left: 1.25rem; display: grid; gap: 3px; }
+.clash-arrangements li { font-size: .88rem; }
+.clash-box button, .proof-clash-box button { font-size: .84rem; }
+.proof-clash { border-color: #cf8572; background: #f7e7e0; }
+.proof-clash-box { margin-top: 6px; }
+.proof-clash-box ul { margin: 4px 0 8px; padding-left: 1.2rem; font-size: .85rem; color: #6f2a1c; }
+.borrow-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 10px; padding: 9px 11px; border: 1px dashed #c9a86a; border-radius: 9px; background: #fbf3e1; font-size: .85rem; color: #5f4416; }
+.borrow-banner.has-borrow { border-style: solid; border-color: #d9ac62; background: #f8edd4; }
+.borrow-banner-list { flex-basis: 100%; margin: 0; padding-left: 1.1rem; display: grid; gap: 2px; }
+.borrow-banner-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-left: auto; }
+.borrow-banner button { font-size: .82rem; padding: 4px 10px; min-height: 32px; }
 @media (max-width: 865px) { .workbench { grid-template-columns: 1fr; } }
 @media (max-width: 480px) {
   main { padding: 12px; }
@@ -76,4 +105,6 @@ input, select { min-width: 0; width: 100%; background: white; padding: 3px 7px; 
   .panel { padding: 12px; }
   .product { display: none; }
   .line-grid, #trace-form { grid-template-columns: 1fr 1fr; }
+  .moment-field { flex-basis: 100%; }
+  .borrow-banner-actions { margin-left: 0; }
 }

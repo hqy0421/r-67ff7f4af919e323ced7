@@ -1,12 +1,14 @@
-import { openWorkshop } from './workshop.js';
+import { openWorkshop, localDateTimeValue } from './workshop.js';
 
 const byId = id => document.getElementById(id);
 const atlas = 'http://www.w3.org/2000/svg';
 const sides = ['A', 'B'];
 const arrows = { left: '←', straight: '↑', right: '→', back: '↓' };
+const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const outcomes = {
   arrived: '到达目标', unmarked: '起读点没有这条指示', broken: '缺少下一段指示',
-  'wrong-door': '指到别的房间', loop: '形成循环', conflict: '同一来路得到不同指向'
+  'wrong-door': '指到别的房间', loop: '形成循环', conflict: '同一来路得到不同指向',
+  'schedule-conflict': '两份借用安排同时有效'
 };
 const issueText = {
   'zh-width': '中文超宽', 'en-width': '英文超宽', 'bottom-margin': '行侵入底部边距'
@@ -78,6 +80,47 @@ function neighborsOf(at) {
 function activeSign() {
   return state.project.signs.find(sign => sign.id === state.sign);
 }
+
+function momentValue() {
+  return byId('trace-moment')?.value || null;
+}
+
+function currentTraceStart() {
+  return {
+    at: byId('trace-at').value,
+    from: byId('trace-from').value,
+    to: byId('trace-to').value,
+  };
+}
+
+// 客户端简版时段文案；精确文案（含周日深夜过零点提示）由服务端报告/装牌单给出。
+function borrowWindowText(entry) {
+  return '每周' + weekdayNames[entry.startWeekday] + ' ' + entry.startTime +
+    ' 启用借用版 · 每周' + weekdayNames[entry.endWeekday] + ' ' + entry.endTime + ' 交还恢复常设版';
+}
+
+function editionBadge(edition) {
+  if (edition?.kind === 'borrow') {
+    const badge = node('span', '借用版《' + edition.title + '》');
+    badge.className = 'edition-badge borrow';
+    return badge;
+  }
+  if (edition?.kind === 'clash') {
+    const badge = node('span', '两份借用重叠');
+    badge.className = 'edition-badge clash';
+    return badge;
+  }
+  return null;
+}
+
+function openBorrows(preset = null) {
+  toolPreset = preset;
+  workshopApi?.openTool('borrows');
+  toolPreset = null;
+}
+
+let toolPreset = null;
+let workshopApi = null;
 
 function notify(message = '', problem = false) {
   byId('notice').textContent = message;
@@ -310,19 +353,68 @@ function renderEditor(mountingOpen = false) {
     renderEditor();
   });
   add.disabled = face.rows.length >= 16 || !Object.keys(face.exits).length;
-  byId('editor').replaceChildren(dimensions, faces, approaches, mounting, rows, add);
+  byId('editor').replaceChildren(renderBorrowBanner(sign, side), dimensions, faces, approaches, mounting, rows, add);
+}
+
+function renderBorrowBanner(sign, side) {
+  const entries = (state.project.borrows ?? []).filter(item => item.signId === sign.id && item.side === side);
+  const box = node('div');
+  box.className = 'borrow-banner' + (entries.length ? ' has-borrow' : '');
+  if (!entries.length) {
+    box.append(node('span', '该牌面 / ' + side + ' 面尚未登记每周借用时段；周末活动借用时可登记启用与交还时间。'));
+    box.append(button('登记借用时段', () => openBorrows({ signId: sign.id, side })));
+    return box;
+  }
+  box.append(node('strong', '该面已登记 ' + entries.length + ' 条每周借用安排：'));
+  const list = node('ul');
+  list.className = 'borrow-banner-list';
+  for (const entry of entries) {
+    const item = node('li');
+    item.append(node('strong', '《' + entry.title + '》'));
+    item.append(node('span', ' · ' + borrowWindowText(entry)));
+    list.append(item);
+  }
+  box.append(list);
+  const actions = node('div');
+  actions.className = 'borrow-banner-actions';
+  actions.append(button('管理借用排期', () => openBorrows({ signId: sign.id, side })));
+  if (momentValue()) {
+    actions.append(button('带当前重演时刻查看', () =>
+      openBorrows({ signId: sign.id, side, moment: momentValue() })));
+  }
+  box.append(actions);
+  return box;
 }
 
 function renderProofs() {
-  byId('proof-status').textContent = state.checked ? '当前工作稿 · 版面单位 mm' : '重算工作稿后可查看两面印版与导向结果。';
+  const momentText = state.checked?.schedule?.moment;
+  byId('proof-status').textContent = state.checked
+    ? '当前工作稿 · 版面单位 mm' + (momentText ? ' · 选定时刻 ' + momentText + '，各面为该时刻有效版' : ' · 未选时刻，按常设版')
+    : '重算工作稿后可查看两面印版与导向结果。';
   byId('proofs').replaceChildren();
   for (const face of state.checked?.proofs.filter(item => item.signId === state.sign) ?? []) {
     const figure = node('figure');
-    figure.className = 'proof';
-    figure.append(node('figcaption', face.signId + ' / ' + face.side + ' 面 · ' + face.width + ' × ' + face.height + ' mm'));
+    figure.className = 'proof' + (face.clash ? ' proof-clash' : '');
+    const caption = node('figcaption', face.signId + ' / ' + face.side + ' 面 · ' + face.width + ' × ' + face.height + ' mm');
+    const badge = editionBadge(face.edition);
+    if (badge) caption.append(' ', badge);
+    figure.append(caption);
     // The server renders this SVG with all project text XML-escaped.
     figure.insertAdjacentHTML('beforeend', face.svg);
-    for (const row of face.rows) {
+    if (face.clash) {
+      const box = node('div');
+      box.className = 'clash-arrangements proof-clash-box';
+      box.append(node('p', '该时刻同一面有两份借用安排同时有效，出片无法自动决定版本，两份安排并列如下：'));
+      const list = node('ul');
+      for (const arrangement of face.edition?.arrangements ?? []) {
+        list.append(node('li', '《' + arrangement.title + '》（' + arrangement.windowText + '）'));
+      }
+      box.append(list);
+      box.append(button('管理借用排期', () =>
+        openBorrows({ signId: face.signId, side: face.side, moment: momentValue() })));
+      figure.append(box);
+    }
+    for (const row of face.rows ?? []) {
       if (row.violations.length) {
         const error = node('p', row.copy.zh + ' · ' + row.violations.map(code => issueText[code]).join('、'));
         error.className = 'issue';
@@ -341,14 +433,68 @@ function renderTrace() {
   const host = byId('trace');
   host.replaceChildren();
   if (!state.trace) return;
-  host.append(node('strong', traceLabel(state.trace)));
+  const trace = state.trace;
+  host.append(node('strong', traceLabel(trace)));
+
+  if (trace.status === 'schedule-conflict') {
+    const box = node('div');
+    box.className = 'clash-box';
+    box.append(node('p', '该时刻同一牌面有两份借用安排同时有效，系统并列指出这两份安排：'));
+    const list = node('ul');
+    list.className = 'clash-arrangements';
+    for (const arrangement of trace.arrangements ?? []) {
+      const item = node('li');
+      item.append(node('strong', '《' + arrangement.title + '》'));
+      item.append(node('span', ' · ' + arrangement.signId + ' / ' + arrangement.side + ' · ' + arrangement.windowText));
+      list.append(item);
+    }
+    box.append(list);
+    const first = trace.arrangements?.[0];
+    box.append(button('管理借用排期', () =>
+      openBorrows({ signId: first?.signId, side: first?.side, moment: momentValue() })));
+    host.append(box);
+  }
+
   const steps = node('ol');
-  for (const step of [...state.trace.steps, ...state.trace.alternatives]) {
+  for (const step of [...trace.steps, ...trace.alternatives]) {
+    const item = node('li');
     const fragment = step.signId + ' / ' + step.side + ' 面 · ' + pointName(step.from) + ' 来 · ' +
       step.copy.zh + ' / ' + step.copy.en + ' ' + arrows[step.arrow] + ' ' + step.distance + ' m → ' + pointName(step.next);
-    steps.append(node('li', fragment));
+    item.append(document.createTextNode(fragment));
+    const badge = editionBadge(step.edition);
+    if (badge) item.append(' ', badge);
+    steps.append(item);
   }
-  host.append(steps);
+  if (steps.children.length) host.append(steps);
+}
+
+function renderScheduleStatus() {
+  const host = byId('schedule-status');
+  if (!host) return;
+  host.replaceChildren();
+  const schedule = state.checked?.schedule;
+  if (!schedule) return;
+  if (schedule.moment) {
+    const line = node('p');
+    line.className = 'schedule-line';
+    line.append(document.createTextNode('选定时刻 ' + schedule.moment + '：重演与出片沿途均按该时刻的有效版。'));
+    if (schedule.active?.length) {
+      const names = schedule.active.map(item => '《' + item.title + '》(' + item.signId + '/' + item.side + ')').join('、');
+      line.append(node('br'), document.createTextNode('该时刻有效借用版：' + names));
+    }
+    host.append(line);
+  }
+  if (schedule.overlaps?.length) {
+    const warn = node('p');
+    warn.className = 'schedule-overlap';
+    warn.append(document.createTextNode('发现 ' + schedule.overlaps.length + ' 组同一牌面的每周时段重叠，相关时刻会并列指出两份安排。'));
+    warn.append(button('查看借用排期', () => openBorrows()));
+    host.append(warn);
+  } else if ((state.project.borrows ?? []).length) {
+    const ok = node('p', '已登记 ' + schedule.borrowCount + ' 条每周借用时段；各牌面时段无同面重叠。');
+    ok.className = 'schedule-ok';
+    host.append(ok);
+  }
 }
 
 function renderResults() {
@@ -357,19 +503,25 @@ function renderResults() {
   }
   renderProofs();
   renderTrace();
+  renderScheduleStatus();
   const audit = state.checked?.audit;
   byId('audit-count').textContent = audit ? audit.complete + ' / ' + audit.inspected + ' 条到达' : '';
   byId('findings').replaceChildren();
   for (const finding of audit?.findings ?? []) {
     const item = node('li');
-    item.append(button(pointName(finding.start.from) + ' → ' + pointName(finding.start.to) + ' · ' +
-      traceLabel(finding), () => {
+    const isClash = finding.status === 'schedule-conflict';
+    const labelText = isClash
+      ? pointName(finding.start.at) + ' · ' + pointName(finding.start.from) + ' 来 · ' + traceLabel(finding)
+      : pointName(finding.start.from) + ' → ' + pointName(finding.start.to) + ' · ' + traceLabel(finding);
+    item.append(button(labelText, () => {
       const { at, from, to } = finding.start;
       byId('trace-at').value = at;
       setApproaches(from);
-      byId('trace-to').value = to;
+      if (to) byId('trace-to').value = to;
       state.trace = finding;
       renderTrace();
+      byId('trace').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (isClash) return;
       if (finding.focus) {
         selectSign(finding.focus.signId, finding.focus.side, finding.focus.rowId);
         byId('editor').querySelector('[data-focus="true"] select')?.focus();
@@ -387,7 +539,8 @@ function setApproaches(selected) {
 
 async function inspect(start = null) {
   const version = state.changes;
-  const response = await request('/api/inspect', 'POST', { project: state.project, start });
+  const response = await request('/api/inspect', 'POST',
+    { project: state.project, start, moment: momentValue() });
   const result = await response.json();
   if (version !== state.changes) {
     notify('工作稿在核对期间有变化，请重新计算。');
@@ -421,7 +574,16 @@ async function openProject() {
 byId('trace-at').addEventListener('change', () => setApproaches());
 byId('trace-form').addEventListener('submit', event => {
   event.preventDefault();
-  action(() => inspect({ at: byId('trace-at').value, from: byId('trace-from').value, to: byId('trace-to').value }));
+  action(() => inspect(currentTraceStart()));
+});
+byId('trace-moment').addEventListener('change', () => action(() => inspect(currentTraceStart())));
+byId('moment-now').addEventListener('click', () => {
+  byId('trace-moment').value = localDateTimeValue();
+  action(() => inspect(currentTraceStart()));
+});
+byId('moment-clear').addEventListener('click', () => {
+  byId('trace-moment').value = '';
+  action(() => inspect(currentTraceStart()));
 });
 byId('inspect').addEventListener('click', () => action(() => inspect()));
 byId('reload').addEventListener('click', () => {
@@ -438,21 +600,36 @@ byId('save').addEventListener('click', () => action(async () => {
   if (version === state.changes) await inspect();
 }));
 byId('download').addEventListener('click', () => action(async () => {
-  const response = await request('/proof.html?revision=' + state.revision);
+  const moment = momentValue();
+  const url = '/proof.html?revision=' + state.revision + (moment ? '&moment=' + encodeURIComponent(moment) : '');
+  const response = await request(url);
   const file = URL.createObjectURL(await response.blob());
   const anchor = node('a');
   anchor.href = file;
-  anchor.download = 'signsplit-r' + state.revision + '.html';
+  anchor.download = 'signsplit-r' + state.revision + (moment ? '-moment' : '') + '.html';
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(file), 1000);
 }));
-openWorkshop(() => state.project ? {
-  project: state.project, revision: state.revision, dirty: state.changes !== state.savedChanges,
+workshopApi = openWorkshop(() => state.project ? {
+  project: state.project,
+  revision: state.revision,
+  dirty: state.changes !== state.savedChanges,
+  sign: state.sign,
+  side: state.side,
+  preset: toolPreset,
   jump(sign, side, row = null) {
     selectSign(sign, side, row);
     byId('editor-heading').scrollIntoView({ block: 'center' });
+  },
+  markEdited() {
+    edited();
+    renderEditor();
+  },
+  useMoment(value) {
+    byId('trace-moment').value = value ?? '';
+    action(() => inspect(currentTraceStart()));
   },
 } : null);
 action(openProject);

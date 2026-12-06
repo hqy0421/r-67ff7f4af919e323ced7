@@ -534,5 +534,54 @@
         }
       }
     }
+  ],
+  "borrows": [
+    {
+      "id": "borrow-weekend-market",
+      "title": "周末文创市集",
+      "signId": "C-02",
+      "side": "A",
+      "startWeekday": 6,
+      "startTime": "09:00",
+      "endWeekday": 1,
+      "endTime": "00:00",
+      "note": "周末活动借用中央廊口 C-02 的 A 面；星期日深夜过零点（周一 00:00）交还，换回常设导向版。",
+      "plate": {
+        "approaches": [
+          "foyer"
+        ],
+        "exits": {
+          "left": "hall",
+          "straight": "bend",
+          "right": "library"
+        },
+        "rows": [
+          {
+            "id": "mkt-hall",
+            "to": "hall",
+            "arrow": "left",
+            "distance": 8,
+            "copyZh": "周末文创市集",
+            "copyEn": "Weekend Market"
+          },
+          {
+            "id": "mkt-studio",
+            "to": "studio",
+            "arrow": "straight",
+            "distance": 18,
+            "copyZh": "陶艺体验",
+            "copyEn": "Clay Workshop"
+          },
+          {
+            "id": "mkt-library",
+            "to": "library",
+            "arrow": "right",
+            "distance": 9,
+            "copyZh": "市集咨询 · 阅览",
+            "copyEn": "Market Info & Reading"
+          }
+        ]
+      }
+    }
   ]
 }

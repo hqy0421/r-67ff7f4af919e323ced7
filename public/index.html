@@ -27,6 +27,7 @@
     </div>
     <p id="notice" role="status" aria-live="polite"></p>
     <nav class="workshop-menu" aria-label="现场与出片工具">
+      <button type="button" data-tool="borrows">借用排期</button>
       <button type="button" data-tool="patrol">安排巡检</button>
       <button type="button" data-tool="plate-review">全馆复核一览</button>
       <button type="button" data-tool="batch">车间出片</button>
@@ -73,6 +74,14 @@
           <label>去哪里<select id="trace-to"></select></label>
           <button type="submit" class="outline" id="trace-button">重演</button>
         </form>
+        <div class="moment-row">
+          <label class="moment-field">重演时刻（留空 = 按常设版）
+            <input type="datetime-local" id="trace-moment" step="60" aria-label="重演与出片的具体时刻">
+          </label>
+          <button type="button" class="outline" id="moment-now">此刻</button>
+          <button type="button" class="outline" id="moment-clear">看常设版</button>
+        </div>
+        <p id="schedule-status" aria-live="polite"></p>
         <div id="trace"></div>
         <ul id="findings" aria-label="整组导向问题"></ul>
       </section>

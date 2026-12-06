@@ -4,6 +4,7 @@ import { arrangePlateBatch, batchSheet } from '../proof/batch.js';
 import { estimateFixtures, fixturesSheet } from '../proof/fixtures.js';
 import { arrangeLocationTags, locationTagPreview, locationTags } from '../proof/location-tags.js';
 import { ticketSheet } from '../proof/ticket-sheet.js';
+import { borrowReport, borrowSheet } from '../proof/borrows.js';
 import { ticketCsv } from '../projects/tickets.js';
 import { inspect } from '../projects/workspace.js';
 import { InvalidProject, validateProject } from '../venue/model.js';
@@ -72,6 +73,18 @@ export function workshopHandler({ store, tickets, json, send, requestBody }) {
         });
       } else {
         json(response, 200, { ...result, revision: active.revision });
+      }
+      return true;
+    }
+    if (method === 'POST' && ['/api/borrows', '/api/borrows/sheet'].includes(path)) {
+      const { project, moment } = await requestBody(request);
+      validateProject(project);
+      if (path.endsWith('/sheet')) {
+        send(response, 200, 'text/html', borrowSheet(project, moment), {
+          'content-disposition': 'attachment; filename="signsplit-borrow-sheet.html"',
+        });
+      } else {
+        json(response, 200, borrowReport(project, moment));
       }
       return true;
     }

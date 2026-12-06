@@ -15,6 +15,7 @@ const assets = new Map([
   ['/print-batch.js', ['print-batch.js', 'text/javascript']],
   ['/tickets.js', ['tickets.js', 'text/javascript']],
   ['/plate-review.js', ['plate-review.js', 'text/javascript']],
+  ['/borrows.js', ['borrows.js', 'text/javascript']],
   ['/fixtures.js', ['fixtures.js', 'text/javascript']],
   ['/location-tags.js', ['location-tags.js', 'text/javascript']],
   ['/workshop.css', ['workshop.css', 'text/css']],
@@ -80,8 +81,8 @@ export async function createApp({ file }) {
         return json(response, 200, await store.save(project, revision));
       }
       if (method === 'POST' && pathname === '/api/inspect') {
-        const { project, start } = await requestBody(request);
-        const result = inspect(project, start);
+        const { project, start, moment, time, when } = await requestBody(request);
+        const result = inspect(project, start, moment ?? time ?? when ?? null);
         if (start && !result.trace) throw new RequestError(422, '请选择有效的来路及目标房间');
         return json(response, 200, result);
       }
@@ -89,7 +90,8 @@ export async function createApp({ file }) {
         const snapshot = await store.open();
         const requested = url.searchParams.get('revision');
         if (requested !== null && requested !== String(snapshot.revision)) throw new RevisionConflict(snapshot.revision);
-        return send(response, 200, 'text/html', printVersion(snapshot), {
+        const moment = url.searchParams.get('moment') ?? url.searchParams.get('time');
+        return send(response, 200, 'text/html', printVersion(snapshot, moment), {
           'content-disposition': 'attachment; filename="signsplit-r' + snapshot.revision + '.html"'
         });
       }

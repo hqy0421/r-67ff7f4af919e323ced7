@@ -1,5 +1,6 @@
 import { InvalidProject, venueIndex } from '../venue/model.js';
-import { composeFace, escapeMarkup, faceSvg } from './layout.js';
+import { composeFace, clashFaceSvg, escapeMarkup, faceSvg } from './layout.js';
+import { editionSummary, parseMoment, resolveFaceAt } from '../venue/schedule.js';
 
 export const formats = Object.freeze({
   a4: { name: 'A4', width: 210, height: 297 },
@@ -52,30 +53,60 @@ function assess(layout, sheet) {
 export function arrangePlateBatch(project, model) {
   if (!model || typeof model !== 'object') throw new InvalidProject('缺少用纸与牌面选择。');
   const sheet = paper(model);
+  const momentInput = model.moment ?? model.time ?? null;
+  const timing = parseMoment(momentInput);
   const points = venueIndex(project).points;
   const plates = selections(project, model.items);
   let pages = 0;
   const checked = plates.map(entry => {
-    const face = composeFace(entry.sign, entry.side, points);
-    const warnings = assess(face, sheet);
+    const resolved = resolveFaceAt(project, entry.sign.id, entry.side, momentInput);
+    const edition = editionSummary(resolved);
+    let layout;
+    let warnings;
+    const notes = [];
+    let svg;
+    if (resolved.kind === 'clash') {
+      // 同一时刻两份借用安排都有效：无法决定出哪一版，按未通过处理并并列两份安排。
+      layout = composeFace(entry.sign, entry.side, points);
+      warnings = resolved.arrangements.map(item =>
+        '该时刻同一面有两份借用安排同时有效：《' + item.title + '》（' + item.windowText + '），请先确认出片版本。');
+      svg = clashFaceSvg(entry.sign, entry.side, resolved.arrangements);
+    } else {
+      layout = composeFace(entry.sign, entry.side, points, resolved.face);
+      warnings = assess(layout, sheet);
+      if (edition.kind === 'borrow') {
+        notes.push('按选定时刻出片：借用版《' + edition.title + '》；' + edition.windowText +
+          '。装牌单请同时注明取下时间。');
+      }
+      svg = faceSvg(layout);
+    }
     const start = warnings.length ? null : pages + 1;
     if (start !== null) pages += entry.copies;
     return { id: entry.sign.id, station: points.get(entry.sign.point).zh, side: entry.side,
-      width: face.width, height: face.height, area: face.width * face.height / 1_000_000,
-      copies: entry.copies, warnings, firstPage: start, lastPage: start === null ? null : pages,
-      svg: faceSvg(face) };
+      width: layout.width, height: layout.height, area: layout.width * layout.height / 1_000_000,
+      copies: entry.copies, warnings, notes, edition, clash: resolved.kind === 'clash', svg,
+      firstPage: start, lastPage: start === null ? null : pages };
   });
   return { project: project.name, sheet, pages, plates: checked,
+    moment: timing ? timing.text : null,
     blocked: checked.filter(row => row.warnings.length).length,
-    area: checked.filter(row => !row.warnings.length).reduce((space, row) => space + row.area * row.copies, 0) };
+    area: checked.filter(row => row.firstPage !== null).reduce((space, row) => space + row.area * row.copies, 0) };
 }
 
 function page(row, copy, number) {
   const heading = escapeMarkup(row.id + ' / ' + row.side + ' 面 · ' + row.station);
   const details = '第 ' + number + ' 页 · 第 ' + copy + '/' + row.copies + ' 份 · ' +
     row.width + ' × ' + row.height + ' mm';
+  let editionNote = '';
+  if (row.edition?.kind === 'borrow') {
+    editionNote = '<p class="edition-note">时刻有效版 · 借用版《' + escapeMarkup(row.edition.title) +
+      '》。' + escapeMarkup(row.edition.windowText) + '；装牌单请同时注明取下时间。</p>';
+  } else if (row.edition?.kind === 'clash') {
+    editionNote = '<p class="edition-note clash">同一时刻两份借用安排重叠：' +
+      row.edition.arrangements.map(item => '《' + escapeMarkup(item.title) + '》').join('、') + '</p>';
+  }
   return '<section data-page="' + number + '"><header><h2>' + heading + '</h2><p>' + details +
-    '</p></header><div class="plate">' + row.svg + '</div></section>';
+    '</p>' + editionNote + '</header><div class="plate">' + row.svg + '</div></section>';
 }
 
 export function batchSheet(result, revision) {
@@ -86,12 +117,18 @@ export function batchSheet(result, revision) {
     for (let count = 1; count <= row.copies; count++) pages.push(page(row, count, row.firstPage + count - 1));
   }
   const size = sheet.width + 'mm ' + sheet.height + 'mm';
+  const momentLine = result.moment
+    ? '<p class="moment-line">出片时刻：' + escapeMarkup(result.moment) + ' · 各面按该时刻的有效版放样</p>'
+    : '<p class="moment-line">未选定时刻 · 按常设版放样</p>';
   const style = '@page{size:' + size + ';margin:0}body{margin:0;color:#183e3e;font:12px system-ui,sans-serif}' +
     'section{box-sizing:border-box;width:' + sheet.width + 'mm;height:' + sheet.height + 'mm;padding:' + sheet.offset +
-    'mm;break-after:page}section:last-child{break-after:auto}header{height:18mm}h2,p{margin:0 0 2mm}' +
+    'mm;break-after:page}section:last-child{break-after:auto}header{min-height:18mm}h2,p{margin:0 0 2mm}' +
     'svg{display:block}.plate{print-color-adjust:exact;-webkit-print-color-adjust:exact}' +
+    '.edition-note{font-size:9.5px;color:#7a4a12;background:#f6e3c2;border-radius:3px;padding:2px 5px}' +
+    '.edition-note.clash{color:#7c2d1d;background:#f3d2c8}' +
+    '.moment-line{font-weight:700;margin:2mm 0}' +
     '@media screen{body{background:#e6ebe5}section{margin:8px auto;background:white}}';
   return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>' +
     escapeMarkup(result.project + ' · R' + revision + ' 车间出片单') + '</title><style>' + style + '</style><body>' +
-    pages.join('') + '</body></html>';
+    momentLine + pages.join('') + '</body></html>';
 }

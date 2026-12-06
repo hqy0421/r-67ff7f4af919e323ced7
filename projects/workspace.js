@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { auditGroup, traceRoute } from '../audit/walk.js';
 import { printSheet, signProofs } from '../proof/layout.js';
 import { validateProject } from '../venue/model.js';
+import { scheduleOverview } from '../venue/schedule.js';
 
 export class RevisionConflict extends Error {
   constructor(current) {
@@ -54,11 +55,16 @@ export function createStore({ file, seed }) {
   return { open, save };
 }
 
-export function inspect(project, start) {
+export function inspect(project, start, moment = null) {
   validateProject(project);
-  return { audit: auditGroup(project), proofs: signProofs(project), trace: start ? traceRoute(project, start) : null };
+  return {
+    audit: auditGroup(project, moment),
+    proofs: signProofs(project, moment),
+    trace: start ? traceRoute(project, start, moment) : null,
+    schedule: scheduleOverview(project, moment),
+  };
 }
 
-export function printVersion({ project, revision }) {
-  return printSheet(project, revision, signProofs(project), auditGroup(project));
+export function printVersion({ project, revision }, moment = null) {
+  return printSheet(project, revision, signProofs(project, moment), auditGroup(project, moment), moment);
 }

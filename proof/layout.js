@@ -1,4 +1,5 @@
 import { ARROWS, SIDES, rowCopy, venueIndex } from '../venue/model.js';
+import { arrangementWindowText, editionSummary, resolveFaceAt, scheduleOverview } from '../venue/schedule.js';
 
 const ROW_HEIGHT = 29;
 const ARROW_COLUMN = 27;
@@ -24,10 +25,10 @@ function measuredWidth(text, fontSize) {
   return Math.ceil(units * fontSize * 10) / 10;
 }
 
-export function composeFace(sign, side, points) {
+export function composeFace(sign, side, points, face = sign.faces[side]) {
   const usableWidth = sign.width - 2 * sign.margin;
   const copyWidth = usableWidth - ARROW_COLUMN - NUMBER_COLUMN - 2 * TEXT_PAD;
-  const rows = sign.faces[side].rows.map((row, index) => {
+  const rows = face.rows.map((row, index) => {
     const copy = rowCopy(row, points);
     const y = sign.margin + index * (ROW_HEIGHT + sign.gap);
     const zhWidth = measuredWidth(copy.zh, 10.5);
@@ -69,11 +70,31 @@ export function faceSvg(layout) {
     '<g font-family="system-ui, Noto Sans CJK SC, sans-serif" fill="#f9f4e9">' + rowSvg.join('') + '</g></svg>';
 }
 
-export function signProofs(project) {
+export function clashFaceSvg(sign, side, arrangements) {
+  const lines = arrangements.slice(0, 4).map((item, index) =>
+    '<text x="' + sign.margin + '" y="' + (sign.margin + 26 + index * 19) +
+    '" font-size="10">' + escapeMarkup('《' + item.title + '》') + '</text>').join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + sign.width + 'mm" height="' + sign.height +
+    'mm" viewBox="0 0 ' + sign.width + ' ' + sign.height + '" role="img" aria-label="' +
+    escapeMarkup(sign.id + ' ' + side + ' 面借用安排重叠') + '">' +
+    '<rect width="' + sign.width + '" height="' + sign.height + '" fill="#5d2a20"/>' +
+    '<g font-family="system-ui, Noto Sans CJK SC, sans-serif" fill="#ffe7d2">' +
+    '<text x="' + sign.margin + '" y="' + (sign.margin + 12) + '" font-size="11" font-weight="700">' +
+    escapeMarkup('该时刻两份借用安排同时有效') + '</text>' + lines + '</g></svg>';
+}
+
+export function signProofs(project, moment = null) {
   const { points } = venueIndex(project);
   return project.signs.flatMap(sign => SIDES.map(side => {
-    const layout = composeFace(sign, side, points);
-    return { ...layout, svg: faceSvg(layout) };
+    const resolved = resolveFaceAt(project, sign.id, side, moment);
+    const edition = editionSummary(resolved);
+    if (resolved.kind === 'clash') {
+      return { signId: sign.id, side, width: sign.width, height: sign.height, margin: sign.margin,
+        gap: sign.gap, copyWidth: 0, rows: [], clash: true, edition,
+        svg: clashFaceSvg(sign, side, resolved.arrangements) };
+    }
+    const layout = composeFace(sign, side, points, resolved.face);
+    return { ...layout, svg: faceSvg(layout), edition };
   }));
 }
 
@@ -81,8 +102,30 @@ const labels = {
   'zh-width': '中文超出文字栏', 'en-width': '英文超出文字栏', 'bottom-margin': '侵入底部边距'
 };
 
-export function printSheet(project, revision, proofs, audit) {
+function scheduleBlock(project, overview, points) {
+  const borrows = project.borrows ?? [];
+  if (!borrows.length) return '';
+  const rows = borrows.map(item => {
+    const sign = project.signs.find(sign => sign.id === item.signId);
+    const station = sign ? points.get(sign.point).zh : item.signId;
+    return '<li><strong>' + escapeMarkup(item.signId + ' / ' + item.side + ' · ' + station) +
+      ' · 《' + escapeMarkup(item.title) + '》</strong><br>' +
+      escapeMarkup(arrangementWindowText(item)) +
+      (item.note ? '<br>备注：' + escapeMarkup(item.note) : '') + '</li>';
+  }).join('');
+  const overlaps = overview.overlaps.map(pair =>
+    '<li>' + escapeMarkup(pair.key) + ' 同一面两份安排同时有效：《' + escapeMarkup(pair.first.title) +
+    '》与《' + escapeMarkup(pair.second.title) + '》（重叠 ' + escapeMarkup(pair.overlapText) + '）</li>').join('');
+  return '<section class="schedule"><h2>每周借用时段与装牌提示</h2><ul class="borrow-list">' + rows + '</ul>' +
+    (overlaps ? '<p class="overlap-title">重叠安排（出片与重演在重叠时刻会并列两份）：</p><ul class="overlap-list">' +
+      overlaps + '</ul>' : '<p>各牌面的每周借用时段互不重叠。</p>') +
+    '<p>借用开始时安装借用版印面；结束时刻取下借用版并恢复常设版。具体作业时刻见随附《借用装牌单》。</p></section>';
+}
+
+export function printSheet(project, revision, proofs, audit, moment = null) {
   const { points } = venueIndex(project);
+  const overview = scheduleOverview(project, moment);
+  const timingText = overview.moment;
   const signs = new Map(project.signs.map(sign => [sign.id, sign]));
   const issues = new Map();
   for (const finding of audit.findings) {
@@ -91,14 +134,31 @@ export function printSheet(project, revision, proofs, audit) {
   }
   const sections = proofs.map(face => {
     const sign = signs.get(face.signId);
-    const approaches = sign.faces[face.side].approaches.map(id => points.get(id).zh).join('、');
-    const fit = face.rows.flatMap(row => row.violations.map(code =>
+    const sourceFace = face.clash ? sign.faces[face.side] :
+      (face.edition?.kind === 'borrow' ? project.borrows.find(item => item.id === face.edition.arrangementId).plate
+        : sign.faces[face.side]);
+    const approaches = sourceFace.approaches.map(id => points.get(id).zh).join('、');
+    const fit = (face.rows ?? []).flatMap(row => row.violations.map(code =>
       '<li>' + escapeMarkup(row.copy.zh) + ' · ' + labels[code] + '</li>')).join('');
     const traces = issues.get(face.signId + '/' + face.side) ?? 0;
+    let editionTag = '';
+    let mountNote = '';
+    if (face.edition?.kind === 'borrow') {
+      editionTag = ' <span class="edition-tag borrow">时刻有效版 · 借用版《' +
+        escapeMarkup(face.edition.title) + '》</span>';
+      mountNote = '<p class="mount-note">装牌提示：' + escapeMarkup(face.edition.windowText) +
+        '。开始时启用本借用版，交还时取下并恢复常设版。</p>';
+    } else if (face.edition?.kind === 'clash') {
+      editionTag = ' <span class="edition-tag clash">两份借用安排重叠</span>';
+      mountNote = '<p class="mount-note clash-note">该时刻同一面有两份安排同时有效：' +
+        face.edition.arrangements.map(item => '《' + escapeMarkup(item.title) + '》').join('、') +
+        '，请先核对借用时段。</p>';
+    }
     return '<section data-sign="' + escapeMarkup(face.signId) + '" data-side="' + face.side + '">' +
-      '<h2>' + escapeMarkup(face.signId) + ' / ' + face.side + ' 面</h2><p>' +
+      '<h2>' + escapeMarkup(face.signId) + ' / ' + face.side + ' 面' + editionTag + '</h2><p>' +
       escapeMarkup(points.get(sign.point).zh + ' · 来路 ' + approaches) + ' · ' + face.width + ' × ' +
       face.height + ' mm · 行距 ' + face.gap + ' mm · 边距 ' + face.margin + ' mm</p>' +
+      mountNote +
       (traces ? '<p>涉及 ' + traces + ' 条待复核导向</p>' : '') + (fit ? '<ul>' + fit + '</ul>' : '') +
       '<div class="plate">' + face.svg + '</div></section>';
   }).join('');
@@ -107,9 +167,18 @@ export function printSheet(project, revision, proofs, audit) {
     'body{margin:10mm;font:12pt system-ui,sans-serif}section{margin:8mm 0;border-top:1px solid #bbb}' +
     '.plate{overflow:auto}svg{display:block}p,li{font-size:10pt}@media print{' +
     'body{margin:0}section{break-before:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.plate{overflow:visible}}' +
+    '.edition-tag{font-size:.72em;padding:1px 7px;border-radius:9px;vertical-align:middle}' +
+    '.edition-tag.borrow{background:#f6e3c2;color:#7a4a12;border:1px solid #d9ac62}' +
+    '.edition-tag.clash{background:#f3d2c8;color:#7c2d1d;border:1px solid #cf8572}' +
+    '.mount-note{background:#fbf1dd;border:1px solid #e3c58c;padding:5px 8px;border-radius:6px}' +
+    '.clash-note{background:#f8e2da;border-color:#d39a88}' +
+    '.schedule{border:1px solid #b9ccc6;border-radius:8px;padding:8px 12px;break-inside:avoid}' +
+    '.borrow-list,.overlap-list{padding-left:1.2em}.overlap-title{color:#8a3a24;font-weight:700}' +
     '</style><h1>' + escapeMarkup(project.name) + '</h1><p>校样版本 ' + revision + ' · ' +
-    proofs.length + ' 面 · ' + audit.findings.length + ' 条导向待复核</p>' +
+    proofs.length + ' 面 · ' + audit.findings.length + ' 条导向待复核' +
+    (timingText ? ' · 选定时刻 ' + escapeMarkup(timingText) + '（沿途各牌均为该时刻有效版）' : ' · 未选时刻，按常设版') +
+    '</p>' +
     '<p>按 100% 比例打印。纸张需容纳整面及页边距；可先打印下方标尺并用实物复核。</p>' +
     '<div aria-label="50 毫米标尺" style="box-sizing:border-box;width:50mm;height:4mm;border:1px solid">50 mm</div>' +
-    sections + '</html>';
+    scheduleBlock(project, overview, points) + sections + '</html>';
 }

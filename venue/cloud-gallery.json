@@ -1,0 +1,538 @@
+{
+  "name": "云栖文化馆 · 常设导向",
+  "points": [
+    {
+      "id": "plaza",
+      "zh": "外广场",
+      "en": "Plaza",
+      "x": 10,
+      "y": 39
+    },
+    {
+      "id": "foyer",
+      "zh": "主门厅",
+      "en": "Main Foyer",
+      "x": 27,
+      "y": 39
+    },
+    {
+      "id": "fork",
+      "zh": "中央廊口",
+      "en": "Central Junction",
+      "x": 47,
+      "y": 39
+    },
+    {
+      "id": "bend",
+      "zh": "回廊转角",
+      "en": "Arcade Corner",
+      "x": 67,
+      "y": 39
+    },
+    {
+      "id": "studio",
+      "zh": "陶艺教室",
+      "en": "Clay Studio",
+      "x": 88,
+      "y": 39
+    },
+    {
+      "id": "hall",
+      "zh": "小展厅",
+      "en": "Small Gallery",
+      "x": 47,
+      "y": 16
+    },
+    {
+      "id": "library",
+      "zh": "阅览室",
+      "en": "Reading Room",
+      "x": 47,
+      "y": 67
+    },
+    {
+      "id": "quiet",
+      "zh": "静读角",
+      "en": "Quiet Corner",
+      "x": 67,
+      "y": 67
+    },
+    {
+      "id": "workshop",
+      "zh": "木作教室",
+      "en": "Wood Studio",
+      "x": 88,
+      "y": 67
+    },
+    {
+      "id": "side",
+      "zh": "侧门",
+      "en": "Side Entrance",
+      "x": 27,
+      "y": 67
+    }
+  ],
+  "edges": [
+    [
+      "plaza",
+      "foyer"
+    ],
+    [
+      "foyer",
+      "fork"
+    ],
+    [
+      "foyer",
+      "side"
+    ],
+    [
+      "fork",
+      "hall"
+    ],
+    [
+      "fork",
+      "bend"
+    ],
+    [
+      "fork",
+      "library"
+    ],
+    [
+      "library",
+      "side"
+    ],
+    [
+      "library",
+      "quiet"
+    ],
+    [
+      "quiet",
+      "bend"
+    ],
+    [
+      "quiet",
+      "workshop"
+    ],
+    [
+      "bend",
+      "studio"
+    ]
+  ],
+  "signs": [
+    {
+      "id": "F-01",
+      "point": "foyer",
+      "width": 330,
+      "height": 146,
+      "margin": 12,
+      "gap": 7,
+      "faces": {
+        "A": {
+          "approaches": [
+            "plaza"
+          ],
+          "exits": {
+            "straight": "fork",
+            "right": "side"
+          },
+          "rows": [
+            {
+              "id": "a-studio",
+              "to": "studio",
+              "arrow": "straight",
+              "distance": 29,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "a-hall",
+              "to": "hall",
+              "arrow": "straight",
+              "distance": 18,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "a-library",
+              "to": "library",
+              "arrow": "right",
+              "distance": 21,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "fork"
+          ],
+          "exits": {
+            "straight": "plaza",
+            "left": "side"
+          },
+          "rows": [
+            {
+              "id": "b-plaza",
+              "to": "plaza",
+              "arrow": "straight",
+              "distance": 10,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "b-side",
+              "to": "side",
+              "arrow": "left",
+              "distance": 11,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "C-02",
+      "point": "fork",
+      "width": 292,
+      "height": 135,
+      "margin": 11,
+      "gap": 6,
+      "faces": {
+        "A": {
+          "approaches": [
+            "foyer"
+          ],
+          "exits": {
+            "left": "hall",
+            "straight": "bend",
+            "right": "library"
+          },
+          "rows": [
+            {
+              "id": "a-studio",
+              "to": "studio",
+              "arrow": "straight",
+              "distance": 18,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "a-hall",
+              "to": "hall",
+              "arrow": "left",
+              "distance": 8,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "a-library",
+              "to": "library",
+              "arrow": "right",
+              "distance": 9,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "bend"
+          ],
+          "exits": {
+            "right": "hall",
+            "straight": "foyer",
+            "left": "library"
+          },
+          "rows": [
+            {
+              "id": "b-hall",
+              "to": "hall",
+              "arrow": "right",
+              "distance": 8,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "b-plaza",
+              "to": "plaza",
+              "arrow": "straight",
+              "distance": 21,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "A-03",
+      "point": "bend",
+      "width": 285,
+      "height": 115,
+      "margin": 10,
+      "gap": 6,
+      "faces": {
+        "A": {
+          "approaches": [
+            "fork"
+          ],
+          "exits": {
+            "straight": "studio",
+            "right": "quiet"
+          },
+          "rows": [
+            {
+              "id": "a-studio",
+              "to": "studio",
+              "arrow": "right",
+              "distance": 8,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "a-workshop",
+              "to": "workshop",
+              "arrow": "right",
+              "distance": 15,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "studio",
+            "quiet"
+          ],
+          "exits": {
+            "straight": "fork",
+            "left": "quiet"
+          },
+          "rows": [
+            {
+              "id": "b-hall",
+              "to": "hall",
+              "arrow": "straight",
+              "distance": 19,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "b-plaza",
+              "to": "plaza",
+              "arrow": "straight",
+              "distance": 32,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R-04",
+      "point": "library",
+      "width": 260,
+      "height": 117,
+      "margin": 10,
+      "gap": 6,
+      "faces": {
+        "A": {
+          "approaches": [
+            "side"
+          ],
+          "exits": {
+            "straight": "quiet",
+            "left": "fork"
+          },
+          "rows": [
+            {
+              "id": "a-workshop",
+              "to": "workshop",
+              "arrow": "straight",
+              "distance": 16,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "a-hall",
+              "to": "hall",
+              "arrow": "left",
+              "distance": 17,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "quiet"
+          ],
+          "exits": {
+            "right": "fork",
+            "straight": "side"
+          },
+          "rows": [
+            {
+              "id": "b-side",
+              "to": "side",
+              "arrow": "straight",
+              "distance": 10,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "S-05",
+      "point": "side",
+      "width": 235,
+      "height": 120,
+      "margin": 10,
+      "gap": 7,
+      "faces": {
+        "A": {
+          "approaches": [
+            "foyer"
+          ],
+          "exits": {
+            "left": "library"
+          },
+          "rows": [
+            {
+              "id": "a-library",
+              "to": "library",
+              "arrow": "left",
+              "distance": 10,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "library"
+          ],
+          "exits": {
+            "left": "foyer"
+          },
+          "rows": [
+            {
+              "id": "b-foyer",
+              "to": "foyer",
+              "arrow": "left",
+              "distance": 11,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Q-06",
+      "point": "quiet",
+      "width": 260,
+      "height": 125,
+      "margin": 10,
+      "gap": 6,
+      "faces": {
+        "A": {
+          "approaches": [
+            "library"
+          ],
+          "exits": {
+            "straight": "workshop",
+            "left": "bend"
+          },
+          "rows": [
+            {
+              "id": "a-workshop",
+              "to": "workshop",
+              "arrow": "straight",
+              "distance": 7,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "bend"
+          ],
+          "exits": {
+            "straight": "library",
+            "left": "workshop"
+          },
+          "rows": [
+            {
+              "id": "b-studio",
+              "to": "studio",
+              "arrow": "straight",
+              "distance": 14,
+              "copyZh": "",
+              "copyEn": ""
+            },
+            {
+              "id": "b-workshop",
+              "to": "workshop",
+              "arrow": "left",
+              "distance": 7,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Q-07",
+      "point": "quiet",
+      "width": 255,
+      "height": 100,
+      "margin": 10,
+      "gap": 6,
+      "faces": {
+        "A": {
+          "approaches": [
+            "workshop"
+          ],
+          "exits": {
+            "straight": "library"
+          },
+          "rows": [
+            {
+              "id": "a-library",
+              "to": "library",
+              "arrow": "straight",
+              "distance": 8,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        },
+        "B": {
+          "approaches": [
+            "bend"
+          ],
+          "exits": {
+            "straight": "library"
+          },
+          "rows": [
+            {
+              "id": "b-workshop",
+              "to": "workshop",
+              "arrow": "straight",
+              "distance": 7,
+              "copyZh": "",
+              "copyEn": ""
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

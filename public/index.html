@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SignSplit · 标识校样台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/workshop.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span aria-hidden="true">↗</span><strong>SignSplit</strong><span class="product">标识校样台</span></div>
+    <button type="button" class="quiet-button" id="reload">重开现场版</button>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">场馆导向 / 校样工作区</p>
+        <h1 id="project-title">正在打开校样</h1>
+        <p class="revision" id="revision"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="outline" id="download">下载整套校样</button>
+        <button type="button" class="primary" id="save">保存现场版</button>
+      </div>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <nav class="workshop-menu" aria-label="现场与出片工具">
+      <button type="button" data-tool="patrol">安排巡检</button>
+      <button type="button" data-tool="plate-review">全馆复核一览</button>
+      <button type="button" data-tool="batch">车间出片</button>
+      <button type="button" data-tool="tickets">牌面复核工单</button>
+      <button type="button" data-tool="fixture">安装备件估算</button>
+      <button type="button" data-tool="tags">打印安装标签</button>
+    </nav>
+
+    <div class="workbench">
+      <section class="panel floor-panel" aria-labelledby="floor-heading">
+        <div class="section-heading">
+          <h2 id="floor-heading">场馆与牌位</h2>
+          <span class="subtle" id="floor-count"></span>
+        </div>
+        <div id="floor-map"></div>
+        <nav aria-label="选择标牌" id="choices"></nav>
+      </section>
+
+      <section class="panel editor-panel" aria-labelledby="editor-heading">
+        <div class="section-heading">
+          <h2 id="editor-heading">标牌工作稿</h2>
+          <span class="subtle" id="editor-point"></span>
+        </div>
+        <div id="editor"></div>
+      </section>
+
+      <section class="panel proof-panel" aria-labelledby="proof-heading">
+        <div class="section-heading">
+          <h2 id="proof-heading">双面校样</h2>
+          <button type="button" class="outline" id="inspect">重算工作稿</button>
+        </div>
+        <p class="subtle" id="proof-status"></p>
+        <div id="proofs"></div>
+      </section>
+
+      <section class="panel audit-panel" aria-labelledby="audit-heading">
+        <div class="section-heading">
+          <h2 id="audit-heading">导向核对</h2>
+          <span class="subtle" id="audit-count"></span>
+        </div>
+        <form id="trace-form">
+          <label>起读点<select id="trace-at"></select></label>
+          <label>从哪里来<select id="trace-from"></select></label>
+          <label>去哪里<select id="trace-to"></select></label>
+          <button type="submit" class="outline" id="trace-button">重演</button>
+        </form>
+        <div id="trace"></div>
+        <ul id="findings" aria-label="整组导向问题"></ul>
+      </section>
+    </div>
+  </main>
+  <dialog class="workshop" id="workshop"></dialog>
+</body>
+</html>

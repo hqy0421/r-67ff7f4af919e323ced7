@@ -1,0 +1,248 @@
+.workshop-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  margin: 8px 0 17px;
+}
+
+.workshop-menu > button {
+  background: #f6f5ef;
+  border: 1px solid #c9d5cf;
+  border-radius: 6px;
+  color: #183e3e;
+  padding: 7px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.workshop-menu > button:hover {
+  background: #e0ece7;
+}
+
+.workshop {
+  width: min(1040px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #b9ccc6;
+  border-radius: 11px;
+  padding: 0 13px 14px;
+  background: #f9f8f1;
+  color: #233a37;
+  box-shadow: 0 15px 56px #19363159;
+}
+
+.workshop::backdrop {
+  background: #142e2b8c;
+}
+
+.workshop-title {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  margin-inline: -13px;
+  padding: 12px 13px 8px;
+  background: #f9f8f1;
+  border-block-end: 1px solid #bbccc6;
+}
+
+.workshop-title h2,
+.workshop-card h3 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.workshop-title p {
+  margin: 3px 0;
+  color: #526661;
+  font-size: .85rem;
+}
+
+.workshop-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  align-items: flex-end;
+  margin-block: 7px;
+}
+
+.workshop-controls label,
+.workshop > label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: #4b625a;
+  font-size: .82rem;
+}
+
+.workshop input,
+.workshop select,
+.workshop button {
+  min-height: 33px;
+  max-width: 100%;
+  padding: 4px 7px;
+  font: inherit;
+  border-radius: 5px;
+}
+
+.workshop button:not(.primary) {
+  background: #fffef7;
+  border: 1px solid #c9d5cf;
+  color: #204940;
+  cursor: pointer;
+}
+
+.workshop button:not(:disabled):hover {
+  border-color: #698980;
+}
+
+.workshop input[type=number] {
+  width: 12ch;
+}
+
+.workshop input:is([type=text],[type=search]) {
+  width: min(31ch, 100%);
+}
+
+.workshop input[type=checkbox] {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #2b6155;
+}
+
+.workshop p[role=status] {
+  color: #326050;
+  margin: 6px 0;
+}
+
+.workshop p[role=status][data-error=true] { color: #943f29; }
+.workshop p[role=status]:empty { display: none; }
+
+.studio-stat {
+  display: grid;
+  min-width: 94px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #e4eee7;
+}
+
+.studio-stat span { color: #4b625a; font-size: .74rem; }
+.studio-stat strong { color: #244b40; font-size: .91rem; font-variant-numeric: tabular-nums; }
+
+.workshop-table {
+  overflow: auto;
+  margin-block: 6px 9px;
+  max-height: min(290px, 50vh);
+  border: 1px solid #d0dcd4;
+  border-radius: 6px;
+}
+
+.workshop table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.workshop table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: #edf2e9;
+}
+
+.workshop table :is(td, th) {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid #dbe4db;
+}
+
+.workshop table tr:last-child td { border-block-end: 0; }
+.workshop table .workshop-controls { margin-block: 0; }
+.workshop table ul { padding-left: 16px; margin: 3px 0; }
+.workshop-empty { color: #5b6d64; font-size: .85rem; margin: 8px 0; }
+
+.workshop-card {
+  border: 1px solid #c8d6cf;
+  padding: 9px 12px;
+  border-radius: 7px;
+  margin-block: 9px;
+  background: #fffef6;
+}
+
+.workshop-card > summary { cursor: pointer; font-weight: 650; }
+.workshop-card svg[aria-label^=巡检] {
+  display: block;
+  width: min(100%, 395px);
+  margin-inline: auto;
+  background: #ebf0e8;
+}
+
+.patrol-edge { stroke: #aebfb8; stroke-width: .55; }
+.patrol-edge.used { stroke: #2b6856; stroke-width: 1.1; }
+.patrol-edge.blocked { stroke: #aa633b; stroke-width: .9; stroke-dasharray: 2 1.2; }
+.patrol-vertex circle { stroke: #385e55; stroke-width: .4; fill: #f6f6eb; }
+.patrol-vertex.passed circle { fill: #b5cbb9; }
+.patrol-vertex.checked circle { fill: #b5834e; }
+.patrol-vertex text { fill: #24433b; font-size: 3px; }
+.patrol-vertex:has(title):hover { cursor: pointer; }
+
+.batch-preview figure {
+  margin: 5px 0;
+  padding: 9px;
+  border-radius: 7px;
+  background: #e9efe7;
+}
+
+.batch-preview figure svg {
+  max-width: 95%;
+  height: auto;
+  display: block;
+  margin: 6px auto 0;
+}
+
+.ticket-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.batch-preview svg[aria-label="安装备件标签"] {
+  width: min(100%, 300px);
+  background: #fff;
+  border: 1px solid #dee6dd;
+}
+
+.page-fit {
+  position: relative;
+  width: min(100%, 280px);
+  margin: 8px auto;
+  background: #fff;
+  border: 1px solid #bbcbc3;
+  overflow: hidden;
+}
+
+.page-fit > div {
+  position: absolute;
+  border: 1px dashed #789589;
+}
+
+.page-fit .fit-plate {
+  background: #d4e7d8;
+  overflow: hidden;
+  font-size: .72rem;
+}
+
+.page-fit .fit-plate.blocked { background: #f1d6c8; }
+
+@media (max-width: 640px) {
+  .workshop { width: calc(100% - 14px); }
+  .workshop > label { max-width: 100%; }
+  .workshop-table { max-height: min(270px, 42vh); }
+}
